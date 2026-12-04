@@ -254,6 +254,7 @@ void sortMedicineList(MedicineList *list, MedicineSortCriteria criteria) {
  *   - Skips expired batches (expiryDate < referenceDate)
  *   - Atomic: rejects request if available non-expired stock < requestedQty
  *   - Frees batches whose quantity drops to 0
+ *   - Increments totalIssued for consumption & fast-moving reports
  */
 int dispenseMedicineFEFO(Medicine *med, int requestedQty,
                          const char *referenceDate, int *dispensedOut) {
@@ -313,6 +314,8 @@ int dispenseMedicineFEFO(Medicine *med, int requestedQty,
         prev = curr;
         curr = curr->next;
     }
+
+    med->totalIssued += requestedQty;
 
     if (dispensedOut != NULL) {
         *dispensedOut = requestedQty;
