@@ -1,37 +1,55 @@
 #include <stdio.h>
 #include "medicine.h"
+#include "linkedlist.h"
 
 int main(void) {
     printf("================================\n");
-    printf("   MEDITRACK - MODULE 1 TEST\n");
+    printf("   MEDITRACK - MODULE 2 TEST\n");
     printf("================================\n\n");
 
-    /* 1. Create a medicine matching API_CONTRACT.md example */
-    Medicine *med = createMedicine(101, "Paracetamol", 20, 25.50);
-    if (med == NULL) {
-        printf("FAIL: Could not create medicine.\n");
-        return 1;
+    MedicineList inventory;
+    initMedicineList(&inventory);
+
+    /* 1. Create and insert 3 medicines */
+    Medicine *m1 = createMedicine(101, "Paracetamol", 20, 25.50);
+    addBatchToMedicine(m1, "B1001", 100, "2027-06-15");
+    addBatchToMedicine(m1, "B1002", 50, "2027-09-20");
+
+    Medicine *m2 = createMedicine(102, "Amoxicillin", 30, 60.00);
+    addBatchToMedicine(m2, "B2001", 40, "2027-04-10");
+
+    Medicine *m3 = createMedicine(103, "Cetirizine", 15, 18.00);
+    addBatchToMedicine(m3, "B3001", 80, "2027-11-01");
+
+    printf("Insert 101: %d (expected 0)\n", insertMedicine(&inventory, m1));
+    printf("Insert 102: %d (expected 0)\n", insertMedicine(&inventory, m2));
+    printf("Insert 103: %d (expected 0)\n", insertMedicine(&inventory, m3));
+
+    /* 2. Test duplicate medicineId rejection */
+    Medicine *dup = createMedicine(101, "Duplicate Med", 10, 10.00);
+    int dupRes = insertMedicine(&inventory, dup);
+    printf("Duplicate 101: %d (expected -2)\n\n", dupRes);
+    if (dupRes != LIST_OK) {
+        freeMedicine(dup); /* Caller frees rejected Medicine to avoid memory leaks */
     }
 
-    /* 2. Add two valid batches */
-    int r1 = addBatchToMedicine(med, "B1001", 100, "2027-06-15");
-    int r2 = addBatchToMedicine(med, "B1002", 50, "2027-09-20");
-    printf("Add B1001 result: %d (expected 0)\n", r1);
-    printf("Add B1002 result: %d (expected 0)\n", r2);
+    printf("--- Initial Inventory ---\n");
+    printAllMedicines(&inventory);
 
-    /* 3. Test validation: duplicate batch and negative quantity */
-    int r3 = addBatchToMedicine(med, "B1001", 30, "2028-01-01");
-    int r4 = addBatchToMedicine(med, "B1003", -10, "2028-01-01");
-    printf("Duplicate B1001 result: %d (expected -2)\n", r3);
-    printf("Negative qty result:    %d (expected -1)\n\n", r4);
+    /* 3. Test updating medicine 102 */
+    int updRes = updateMedicineInList(&inventory, 102, "Amoxicillin 500mg", 25, 65.00);
+    printf("\nUpdate 102: %d (expected 0)\n", updRes);
 
-    /* 4. Display medicine and totals */
-    printMedicine(med);
-    printf("Batch count: %d (expected 2)\n", getBatchCount(med));
+    /* 4. Test deleting head node (101) and a non-existent ID (999) */
+    printf("Delete 101 (head): %d (expected 0)\n", deleteMedicineFromList(&inventory, 101));
+    printf("Delete 999 (missing): %d (expected -3)\n\n", deleteMedicineFromList(&inventory, 999));
 
-    /* 5. Clean up heap memory */
-    freeMedicine(med);
-    printf("\nMemory freed cleanly.\n");
+    printf("--- Inventory After Update & Delete ---\n");
+    printAllMedicines(&inventory);
+
+    /* 5. Free entire linked list */
+    freeMedicineList(&inventory);
+    printf("\nLinked list freed cleanly. Remaining count: %d (expected 0)\n", inventory.count);
 
     return 0;
 }
