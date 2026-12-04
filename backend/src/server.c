@@ -92,6 +92,62 @@ static int extractIdFromUri(struct mg_str uri, const char *prefix,
     return 1;
 }
 
+/*
+ * Extracts medicine ID and batchNo from URIs formatted as:
+ *   /api/medicines/{id}/batches/{batchNo}
+ * Returns 1 if matched and valid, 0 otherwise.
+ */
+static int extractIdAndBatchFromUri(struct mg_str uri, int *idOut,
+                                    char *batchOut, size_t batchOutSize) {
+    const char *prefix = "/api/medicines/";
+    const char *middle = "/batches/";
+    size_t pLen = strlen(prefix);
+    size_t mLen = strlen(middle);
+
+    if (uri.len <= pLen + mLen || memcmp(uri.buf, prefix, pLen) != 0) {
+        return 0;
+    }
+
+    size_t pos = pLen;
+    char numBuf[16];
+    size_t numLen = 0;
+
+    while (pos < uri.len && uri.buf[pos] != '/') {
+        if (!isdigit((unsigned char)uri.buf[pos]) || numLen >= sizeof(numBuf) - 1) {
+            return 0;
+        }
+        numBuf[numLen++] = uri.buf[pos++];
+    }
+    if (numLen == 0) {
+        return 0;
+    }
+    numBuf[numLen] = '\0';
+
+    if (pos + mLen >= uri.len || memcmp(uri.buf + pos, middle, mLen) != 0) {
+        return 0;
+    }
+    pos += mLen;
+
+    size_t bLen = uri.len - pos;
+    if (bLen == 0 || bLen >= batchOutSize) {
+        return 0;
+    }
+    for (size_t i = 0; i < bLen; i++) {
+        if (uri.buf[pos + i] == '/') {
+            return 0;
+        }
+        batchOut[i] = uri.buf[pos + i];
+    }
+    batchOut[bLen] = '\0';
+
+    long val = strtol(numBuf, NULL, 10);
+    if (val <= 0) {
+        return 0;
+    }
+    *idOut = (int)val;
+    return 1;
+}
+
 /* Extracts a query parameter value from hm->query into out; returns 1 if found */
 static int getQueryParam(struct mg_str query, const char *key,
                          char *out, size_t outSize) {
@@ -319,14 +375,14 @@ static void handleCreateMedicine(struct mg_connection *c, struct mg_http_message
             cJSON *bNo = cJSON_GetObjectItemCaseSensitive(bItem, "batchNo");
             cJSON *bQty = cJSON_GetObjectItemCaseSensitive(bItem, "quantity");
             cJSON *bExp = cJSON_GetObjectItemCaseSensitive(bItem, "expiryDate");
-            if (cJSON_IsString(bNo) && cJSON_IsNumber(bQty) && cJSON_IsString(bExp)) {
-                if (addBatchToMedicine(med, bNo->valuestring,
-                                       bQty->valueint, bExp->valuestring) != 0) {
-                    freeMedicine(med);
-                    cJSON_Delete(body);
-                    sendJsonError(c, 400, "Invalid batch entry in batches array");
-                    return;
-                }
+            if (!cJSON_IsString(bNo) || !cJSON_IsNumber(bQty) ||
+                !cJSON_IsString(bExp) || !isValidDate(bExp->valuestring) ||
+                addBatchToMedicine(med, bNo->valuestring,
+                                   bQty->valueint, bExp->valuestring) != 0) {
+                freeMedicine(med);
+                cJSON_Delete(body);
+                sendJsonError(c, 400, "Invalid batch entry in batches array (use YYYY-MM-DD)");
+                return;
             }
         }
         sortBatchesByExpiry(med);
@@ -344,7 +400,66 @@ static void handleCreateMedicine(struct mg_connection *c, struct mg_http_message
     sendJson(c, 201, resp);
 }
 
-/* POST /api/medicines/{id}/batches -> Adds or merges a batch and sorts by expiry */
+/* PUT /api/medicines/{id} -> Updates name, minStock, and/or unitPrice */
+static void handleUpdateMedicine(struct mg_connection *c, struct mg_http_message *hm,
+                                 ServerContext *ctx, int medicineId) {
+    Medicine *med = hashSearch(&ctx->indexTable, medicineId);
+    if (med == NULL) {
+        sendJsonError(c, 404, "Medicine not found");
+        return;
+    }
+
+    cJSON *body = parseJsonBody(hm->body);
+    if (body == NULL) {
+        sendJsonError(c, 400, "Invalid JSON payload");
+        return;
+    }
+
+    cJSON *nameItem = cJSON_GetObjectItemCaseSensitive(body, "name");
+    cJSON *minStockItem = cJSON_GetObjectItemCaseSensitive(body, "minStock");
+    cJSON *priceItem = cJSON_GetObjectItemCaseSensitive(body, "unitPrice");
+
+    if (nameItem == NULL && minStockItem == NULL && priceItem == NULL) {
+        cJSON_Delete(body);
+        sendJsonError(c, 400, "Provide at least one field to update: name, minStock, unitPrice");
+        return;
+    }
+
+    if (nameItem != NULL && (!cJSON_IsString(nameItem) || nameItem->valuestring[0] == '\0')) {
+        cJSON_Delete(body);
+        sendJsonError(c, 400, "Field 'name' must be a non-empty string");
+        return;
+    }
+    if (minStockItem != NULL && (!cJSON_IsNumber(minStockItem) || minStockItem->valueint < 0)) {
+        cJSON_Delete(body);
+        sendJsonError(c, 400, "Field 'minStock' must be a non-negative integer");
+        return;
+    }
+    if (priceItem != NULL && (!cJSON_IsNumber(priceItem) || priceItem->valuedouble < 0.0)) {
+        cJSON_Delete(body);
+        sendJsonError(c, 400, "Field 'unitPrice' must be a non-negative number");
+        return;
+    }
+
+    if (nameItem != NULL) {
+        snprintf(med->name, MAX_NAME_LEN, "%s", nameItem->valuestring);
+    }
+    if (minStockItem != NULL) {
+        med->minStock = minStockItem->valueint;
+    }
+    if (priceItem != NULL) {
+        med->unitPrice = priceItem->valuedouble;
+    }
+
+    cJSON_Delete(body);
+    saveInventoryToFile(ctx->dataFilePath, &ctx->inventory);
+
+    char refDate[DATE_STR_LEN];
+    resolveReferenceDate(hm->query, refDate);
+    sendJson(c, 200, medicineToJson(med, refDate));
+}
+
+/* POST /api/medicines/{id}/batches -> Adds a batch and sorts by expiry */
 static void handleAddBatch(struct mg_connection *c, struct mg_http_message *hm,
                            ServerContext *ctx, int medicineId) {
     Medicine *med = hashSearch(&ctx->indexTable, medicineId);
@@ -369,6 +484,12 @@ static void handleAddBatch(struct mg_connection *c, struct mg_http_message *hm,
         return;
     }
 
+    if (!isValidDate(bExp->valuestring)) {
+        cJSON_Delete(body);
+        sendJsonError(c, 400, "Invalid expiryDate format (use YYYY-MM-DD)");
+        return;
+    }
+
     int res = addBatchToMedicine(med, bNo->valuestring, bQty->valueint, bExp->valuestring);
     cJSON_Delete(body);
 
@@ -383,6 +504,33 @@ static void handleAddBatch(struct mg_connection *c, struct mg_http_message *hm,
     char refDate[DATE_STR_LEN];
     resolveReferenceDate(hm->query, refDate);
     sendJson(c, 201, medicineToJson(med, refDate));
+}
+
+/* DELETE /api/medicines/{id}/batches/{batchNo} -> Removes a specific (e.g., expired) batch */
+static void handleDeleteBatch(struct mg_connection *c, struct mg_http_message *hm,
+                              ServerContext *ctx, int medicineId, const char *batchNo) {
+    Medicine *med = hashSearch(&ctx->indexTable, medicineId);
+    if (med == NULL) {
+        sendJsonError(c, 404, "Medicine not found");
+        return;
+    }
+
+    if (removeBatchFromMedicine(med, batchNo) != 0) {
+        sendJsonError(c, 404, "Batch not found");
+        return;
+    }
+
+    saveInventoryToFile(ctx->dataFilePath, &ctx->inventory);
+
+    char refDate[DATE_STR_LEN];
+    resolveReferenceDate(hm->query, refDate);
+
+    cJSON *resp = cJSON_CreateObject();
+    cJSON_AddStringToObject(resp, "message", "Batch deleted successfully");
+    cJSON_AddNumberToObject(resp, "medicineId", medicineId);
+    cJSON_AddStringToObject(resp, "batchNo", batchNo);
+    cJSON_AddItemToObject(resp, "medicine", medicineToJson(med, refDate));
+    sendJson(c, 200, resp);
 }
 
 /* POST /api/medicines/{id}/dispense -> Dispenses stock using FEFO */
@@ -592,6 +740,7 @@ static void httpEventHandler(struct mg_connection *c, int ev, void *evData) {
     struct mg_http_message *hm = (struct mg_http_message *)evData;
     ServerContext *ctx = (ServerContext *)c->fn_data;
     int medId = 0;
+    char batchNo[MAX_BATCH_NO_LEN];
 
     /* Handle CORS preflight requests from browser frontends */
     if (strEquals(hm->method, "OPTIONS")) {
@@ -635,6 +784,16 @@ static void httpEventHandler(struct mg_connection *c, int ev, void *evData) {
         return;
     }
 
+    /* Single batch route: /api/medicines/{id}/batches/{batchNo} */
+    if (extractIdAndBatchFromUri(hm->uri, &medId, batchNo, sizeof(batchNo))) {
+        if (strEquals(hm->method, "DELETE")) {
+            handleDeleteBatch(c, hm, ctx, medId, batchNo);
+        } else {
+            sendJsonError(c, 405, "Method not allowed");
+        }
+        return;
+    }
+
     /* FEFO dispense route: /api/medicines/{id}/dispense */
     if (extractIdFromUri(hm->uri, "/api/medicines/", "/dispense", &medId)) {
         if (strEquals(hm->method, "POST")) {
@@ -649,6 +808,8 @@ static void httpEventHandler(struct mg_connection *c, int ev, void *evData) {
     if (extractIdFromUri(hm->uri, "/api/medicines/", "", &medId)) {
         if (strEquals(hm->method, "GET")) {
             handleGetMedicineById(c, hm, ctx, medId);
+        } else if (strEquals(hm->method, "PUT")) {
+            handleUpdateMedicine(c, hm, ctx, medId);
         } else if (strEquals(hm->method, "DELETE")) {
             handleDeleteMedicine(c, ctx, medId);
         } else {

@@ -26,6 +26,7 @@ typedef struct Medicine {
 /* Core Medicine and Batch operations */
 Medicine *createMedicine(int medicineId, const char *name, int minStock, double unitPrice);
 int addBatchToMedicine(Medicine *med, const char *batchNo, int quantity, const char *expiryDate);
+int removeBatchFromMedicine(Medicine *med, const char *batchNo);
 int getTotalStock(const Medicine *med);
 void printMedicine(const Medicine *med);
 void freeMedicine(Medicine *med);

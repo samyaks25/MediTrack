@@ -55,6 +55,32 @@ int addBatchToMedicine(Medicine *med, const char *batchNo, int quantity, const c
     return 0;
 }
 
+/* Removes a specific Batch node (e.g., an expired batch) by batchNo from a Medicine */
+int removeBatchFromMedicine(Medicine *med, const char *batchNo) {
+    if (med == NULL || batchNo == NULL || batchNo[0] == '\0') {
+        return -1;
+    }
+
+    Batch *prev = NULL;
+    Batch *curr = med->batchHead;
+
+    while (curr != NULL) {
+        if (strcmp(curr->batchNo, batchNo) == 0) {
+            if (prev == NULL) {
+                med->batchHead = curr->next;
+            } else {
+                prev->next = curr->next;
+            }
+            free(curr);
+            return 0;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+
+    return -1; /* Batch not found */
+}
+
 /* Sums quantities across all batches of a Medicine */
 int getTotalStock(const Medicine *med) {
     if (med == NULL) {
