@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediTrack - Smarter Drug Inventory. Safer Healthcare.</title>
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/landing.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="nav">
+  <div class="container nav-inner">
+    <a class="logo" href="#">MediTrack</a>
+    <nav class="nav-links">
+      <a href="#home">Home</a>
+      <a href="#features">Features</a>
+      <a href="#how">How it Works</a>
+      <a href="#modules">Modules</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="btn btn-primary" href="index.html">Open Dashboard</a>
+  </div>
+</header>
+
+<section id="home" class="hero">
+  <div class="hero-bg"></div>
+  <div class="container hero-grid">
+    <div class="hero-text fade-up">
+      <h1>Smarter Drug Inventory. Safer Healthcare.</h1>
+      <p>Track medicines, batches, expiry and stock with FEFO precision. Built for pharmacies and hospitals.</p>
+      <div class="hero-btns">
+        <a class="btn btn-primary" href="index.html">Open Dashboard</a>
+        <a class="btn btn-outline" href="#features">View Features</a>
+      </div>
+    </div>
+    <div class="hero-cards float">
+      <div class="stat-card"><span>Total Stock</span><strong>12,480</strong></div>
+      <div class="stat-card"><span>Near Expiry</span><strong>37</strong></div>
+      <div class="stat-card"><span>Low Stock</span><strong>12</strong></div>
+    </div>
+  </div>
+</section>
+
+<section class="stats-strip">
+  <div class="container strip-grid">
+    <div class="strip-item"><strong data-count="1200">0</strong><span>Medicines tracked</span></div>
+    <div class="strip-item"><strong data-count="340">0</strong><span>Batches</span></div>
+    <div class="strip-item"><strong data-count="86">0</strong><span>Expiry alerts</span></div>
+    <div class="strip-item"><strong data-count="520">0</strong><span>FEFO issues</span></div>
+  </div>
+</section>
+
+<section id="features" class="features">
+  <div class="container">
+    <h2>Features</h2>
+    <div class="features-grid">
+      <div class="card feature-card fade-up"><h3>Medicine Inventory</h3><p>Manage records & batches.</p></div>
+      <div class="card feature-card fade-up"><h3>Stock Management</h3><p>Stock in/out & levels.</p></div>
+      <div class="card feature-card fade-up"><h3>Expiry Tracking</h3><p>Expired & near-expiry alerts.</p></div>
+      <div class="card feature-card fade-up"><h3>FEFO Management</h3><p>First expiry first out.</p></div>
+      <div class="card feature-card fade-up"><h3>Reports & Analytics</h3><p>Insights & charts.</p></div>
+      <div class="card feature-card fade-up"><h3>Real-time Alerts</h3><p>Low stock warnings.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="how">
+  <div class="container">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step fade-up"><span>1</span><h3>Add Medicine</h3></div>
+      <div class="step fade-up"><span>2</span><h3>Track Stock & Expiry</h3></div>
+      <div class="step fade-up"><span>3</span><h3>Issue using FEFO</h3></div>
+    </div>
+  </div>
+</section>
+
+<section class="expiry-cats">
+  <div class="container">
+    <h2>Expiry categories</h2>
+    <div class="badges-row">
+      <span class="badge badge-red">Expired</span>
+      <span class="badge badge-amber">0-30 days</span>
+      <span class="badge badge-amber">31-60 days</span>
+      <span class="badge badge-blue">61-90 days</span>
+      <span class="badge badge-green">90+ days valid</span>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="container cta-inner">
+    <h2>Ready to streamline your pharmacy?</h2>
+    <a class="btn btn-primary" href="index.html">Open Dashboard</a>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container footer-grid">
+    <div><h4>MediTrack</h4><p>Drug inventory tracking.</p></div>
+    <div><h4>Product</h4><a href="#">Features</a></div>
+    <div><h4>Company</h4><a href="#">About</a></div>
+    <div><h4>Support</h4><a href="#">Contact</a></div>
+  </div>
+  <div class="container copyright">© 2026 MediTrack</div>
+</footer>
+
+<script>
+const io = new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')})},{threshold:.1});
+document.querySelectorAll('.fade-up').forEach(el=>io.observe(el));
+document.querySelectorAll('[data-count]').forEach(el=>{
+  const target=+el.dataset.count; let v=0; const step=Math.ceil(target/60);
+  const t=setInterval(()=>{v=Math.min(target,v+step); el.textContent=v.toLocaleString(); if(v>=target)clearInterval(t);},30);
+});
+</script>
+</body>
+</html>

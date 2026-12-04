@@ -1,0 +1,37 @@
+{
+  "name": "meditrack",
+  "version": "1.0.0",
+  "description": "Drug Inventory and Tracking System using C and Data Structures, with a web-based frontend.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite --host 127.0.0.1 frontend",
+    "build": "vite build frontend",
+    "preview": "vite preview frontend"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/samyaks25/MediTrack.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/samyaks25/MediTrack/issues"
+  },
+  "homepage": "https://github.com/samyaks25/MediTrack#readme",
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "lucide-react": "^1.87.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  }
+}

@@ -1,0 +1,75 @@
+/* =========================================================
+   MediTrack — Orlenne-Inspired Editorial Design System
+   ========================================================= */
+
+:root {
+  /* Warm Alabaster & Editorial Surfaces */
+  --bg-page: #FAF9F6;
+  --bg-sidebar: #F5F3EF;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F7F5F0;
+  --bg-zebra: #FCFBF8;
+  --bg-hover: #F2EFE9;
+
+  /* Borders & Dividers */
+  --border-warm: #E6E2DA;
+  --border-strong: #D4CFC4;
+
+  /* Typography Colors */
+  --text-primary: #1E2421;
+  --text-secondary: #5C6660;
+  --text-muted: #7B857F;
+  --text-inverse: #FFFFFF;
+
+  /* Botanical Sage / Forest Accent */
+  --accent-sage: #2F5D50;
+  --accent-sage-hover: #254A40;
+  --accent-sage-soft: #E4EFEA;
+  --accent-sage-border: #C0D8CE;
+
+  /* Muted Pastel Status Tokens */
+  --status-sage-bg: #E4EFEA;
+  --status-sage-text: #234B40;
+  --status-sage-border: #C4DCD2;
+
+  --status-amber-bg: #F8EED8;
+  --status-amber-text: #875812;
+  --status-amber-border: #E8D1A3;
+
+  --status-terracotta-bg: #F7E4DF;
+  --status-terracotta-text: #9A3B2B;
+  --status-terracotta-border: #E5BEB4;
+
+  --status-slate-bg: #E7EEF0;
+  --status-slate-text: #35525C;
+  --status-slate-border: #C7D6DB;
+
+  --status-neutral-bg: #F0EDE6;
+  --status-neutral-text: #5C6660;
+  --status-neutral-border: #DFDAD0;
+
+  /* Overlay */
+  --overlay-backdrop: rgba(30, 36, 33, 0.35);
+
+  /* Typography */
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Radii */
+  --radius-card: 18px;
+  --radius-control: 11px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+
+  /* Subtle Shadows */
+  --shadow-xs: 0 1px 2px rgba(30, 36, 33, 0.04);
+  --shadow-sm: 0 4px 14px rgba(30, 36, 33, 0.05);
+  --shadow-lg: 0 18px 44px rgba(30, 36, 33, 0.12);
+  --shadow-focus: 0 0 0 3px rgba(47, 93, 80, 0.14);
+  --shadow-focus-danger: 0 0 0 3px rgba(154, 59, 43, 0.14);
+
+  /* Layout */
+  --sidebar-width: 268px;
+  --topbar-height: 74px;
+  --transition: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}

@@ -1,0 +1,39 @@
+.nav { position: sticky; top:0; background:#fff; border-bottom:1px solid var(--color-border); z-index:10; }
+.nav-inner { display:flex; align-items:center; justify-content:space-between; height:72px; }
+.logo { font-weight:800; font-size:22px; color:var(--color-navy); }
+.nav-links { display:flex; gap:24px; }
+.nav-links a { color:var(--color-text); font-weight:500; }
+.hero { position:relative; padding:96px 0; overflow:hidden; background: linear-gradient(135deg, var(--color-mint), var(--color-mint-2)); }
+.hero-bg { position:absolute; inset:0; background: radial-gradient(circle at 20% 30%, rgba(14,159,142,.15), transparent 40%), radial-gradient(circle at 80% 70%, rgba(59,130,246,.12), transparent 40%); filter: blur(40px); }
+.hero-grid { display:grid; grid-template-columns:1.2fr 1fr; gap:48px; align-items:center; position:relative; }
+.hero-text h1 { font-size:60px; font-weight:800; }
+.hero-text p { font-size:18px; color:var(--color-text-muted); margin:16px 0 32px; }
+.hero-btns { display:flex; gap:12px; }
+.hero-cards { display:flex; flex-direction:column; gap:16px; }
+.stat-card { background:#fff; border-radius:var(--radius-lg); padding:24px; box-shadow:var(--shadow-md); }
+.stat-card span { color:var(--color-text-muted); font-size:14px; }
+.stat-card strong { display:block; font-size:32px; color:var(--color-navy); }
+.stats-strip { background:var(--color-navy); color:#fff; padding:48px 0; }
+.strip-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:24px; text-align:center; }
+.strip-item strong { display:block; font-size:40px; font-weight:800; }
+.strip-item span { color:#B8C7D9; font-size:14px; }
+.features, .how, .expiry-cats, .cta { padding:80px 0; }
+.features h2, .how h2, .expiry-cats h2 { font-size:40px; margin-bottom:32px; text-align:center; }
+.features-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
+.feature-card h3 { font-size:20px; margin-bottom:8px; }
+.steps { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; text-align:center; }
+.step span { display:inline-flex; width:48px; height:48px; border-radius:50%; background:var(--color-primary); color:#fff; align-items:center; justify-content:center; font-weight:800; font-size:20px; margin-bottom:12px; }
+.badges-row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+.cta { background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); color:#fff; text-align:center; }
+.cta h2 { color:#fff; }
+.footer { background:var(--color-navy); color:#fff; padding:64px 0 24px; }
+.footer-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:24px; }
+.footer a { display:block; color:#B8C7D9; margin-top:8px; }
+.copyright { text-align:center; color:#B8C7D9; margin-top:32px; font-size:13px; }
+@media (max-width:768px) {
+  .hero-grid { grid-template-columns:1fr; }
+  .hero-text h1 { font-size:40px; }
+  .features-grid, .steps, .strip-grid, .footer-grid { grid-template-columns:1fr; }
+  .nav-links { display:none; }
+}
+`

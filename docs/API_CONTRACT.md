@@ -1,170 +1,115 @@
-# MediTrack — API Contract
+# MediTrack API Contract
 
-Version: 1.0
+## Base URL
+- Development (Mock): Frontend handles mock data internally
+- Production: `http://localhost:8080/api` (configurable via `window.API_BASE_URL`)
 
-Purpose: This document defines how the frontend and C backend communicate. Both developers must follow the same formats.
+## Data Format
 
-## 1. Technologies
-
-Frontend: HTML, CSS, JavaScript
-
-Backend: C programming
-
-Communication: HTTP REST API
-
-Data format: JSON
-
-Server address: http://localhost:8080
-
-## 2. Medicine Data Structure
-
-A medicine can have multiple batches. Each batch has its own quantity and expiry date.
-
-Example JSON:
-
+### Medicine Object
 ```json
 {
-  "medicineId": 101,
+  "id": 101,
   "name": "Paracetamol",
+  "batchNo": "B1001",
+  "quantity": 100,
   "minStock": 20,
-  "unitPrice": 25.50,
-  "batches": [
-    {
-      "batchNo": "B1001",
-      "quantity": 100,
-      "expiryDate": "2027-06-15"
-    },
-    {
-      "batchNo": "B1002",
-      "quantity": 50,
-      "expiryDate": "2027-09-20"
-    }
-  ]
+  "expiryDate": "2027-06-15",
+  "price": 25.50
 }
 ```
 
-Rules:
-- medicineId must be unique.
-- Each batch number must be unique.
-- A medicine can contain multiple batches.
-- Expiry dates must use YYYY-MM-DD format.
-- Quantity cannot be negative.
-- minStock represents the minimum total stock for that medicine.
+Field descriptions:
+- `id` (integer): Unique medicine identifier
+- `name` (string): Medicine name, max 100 chars
+- `batchNo` (string): Batch number, max 50 chars
+- `quantity` (integer): Current stock quantity (>= 0)
+- `minStock` (integer): Minimum stock threshold (>= 0)
+- `expiryDate` (string): ISO date format YYYY-MM-DD
+- `price` (number): Unit price in INR (>= 0)
 
-## 3. API Endpoints
+## Endpoints
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | /api/medicines | Get all medicines |
-| GET | /api/medicines/101 | Get medicine by ID |
-| POST | /api/medicines | Add a medicine |
-| PUT | /api/medicines/101 | Update medicine details |
-| DELETE | /api/medicines/101 | Delete medicine |
-| POST | /api/medicines/101/batches | Add a batch |
-| GET | /api/alerts | Get stock and expiry alerts |
-| POST | /api/medicines/101/issue | Issue medicine using FEFO |
-| GET | /api/reports/summary | Generate inventory summary |
+### GET /api/medicines
+Returns array of all medicine objects.
 
-The number 101 is an example medicine ID.
+Response: `200 OK` with `Medicine[]`
 
-## 4. Add Medicine Request
+### GET /api/medicines/:id
+Returns single medicine by ID.
 
-Method: POST
+Response: `200 OK` with `Medicine` or `404 Not Found`
 
-Endpoint: /api/medicines
+### POST /api/medicines
+Creates new medicine record.
 
-The frontend sends a medicine object containing its details and initial batch.
+Request body: `Medicine` (without id)
+Response: `201 Created` with created `Medicine` (with assigned id)
 
-Expected response:
+### PUT /api/medicines/:id
+Updates existing medicine record.
 
+Request body: Partial `Medicine` (fields to update)
+Response: `200 OK` with updated `Medicine` or `404 Not Found`
+
+### DELETE /api/medicines/:id
+Deletes medicine record.
+
+Response: `200 OK` with `{ "success": true }` or `404 Not Found`
+
+### GET /api/alerts
+Returns dashboard alert counts.
+
+Response: `200 OK` with:
 ```json
 {
-  "success": true,
-  "message": "Medicine added successfully"
+  "lowStock": 5,
+  "criticalStock": 2,
+  "expired": 3,
+  "nearExpiry": 8
 }
 ```
 
-## 5. Add Batch Request
+### GET /api/reports
+Returns comprehensive report data.
 
-Method: POST
-
-Endpoint: /api/medicines/101/batches
-
-Request:
-
+Response: `200 OK` with:
 ```json
 {
-  "batchNo": "B1003",
-  "quantity": 75,
-  "expiryDate": "2027-12-15"
+  "totalBatches": 50,
+  "totalStock": 1250,
+  "totalValue": 45750.00,
+  "lowStockCount": 5,
+  "expiredCount": 3,
+  "nearExpiryCount": 8,
+  "lowStockItems": [],
+  "expiredItems": [],
+  "nearExpiryItems": []
 }
 ```
 
-## 6. Stock and Expiry Alerts
+### POST /api/issue
+Issues medicine (reduces stock).
 
-Method: GET
-
-Endpoint: /api/alerts
-
-Response format:
-
+Request body:
 ```json
 {
-  "lowStock": [],
-  "expiredBatches": [],
-  "expiringSoon": []
+  "id": 101,
+  "quantity": 10
 }
 ```
 
-## 7. FEFO Medicine Issue
+Response: `200 OK` with updated `Medicine` or `400 Bad Request` if insufficient stock
 
-Method: POST
-
-Endpoint: /api/medicines/101/issue
-
-Request:
-
+## Error Format
 ```json
 {
-  "quantity": 25
+  "message": "Human readable error message"
 }
 ```
 
-The backend must issue stock from the earliest-expiring valid batch first.
-
-## 8. Error Response
-
-All errors should follow this format:
-
-```json
-{
-  "success": false,
-  "message": "Medicine not found"
-}
-```
-
-## 9. DSA Responsibilities
-
-Linked List:
-Store medicine records and their batches.
-
-Hash Table:
-Search medicines quickly using medicineId.
-
-Sorting:
-Sort medicines or batches by expiry date and quantity.
-
-FEFO:
-Prioritize valid batches with the earliest expiry date.
-
-File Handling:
-Save and load inventory records permanently.
-
-## 10. Important Coordination Rules
-
-1. Both developers must follow this API contract.
-2. JSON property names must remain exactly the same.
-3. Dates must use YYYY-MM-DD.
-4. All backend API responses must be JSON.
-5. Changes to API endpoints or JSON formats must be communicated to both developers.
-6. Frontend and backend must be tested together before final submission.
+## Frontend Integration Notes
+- All endpoints return JSON
+- Frontend uses `fetch()` with `Content-Type: application/json`
+- Mock mode activated when `window.API_BASE_URL` is not set
+- Set `window.API_BASE_URL = 'http://your-backend-url/api'` before loading to connect to real backend
